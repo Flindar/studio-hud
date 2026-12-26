@@ -1,0 +1,123 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Studio HUD</title>
+<!-- Every pixel depends on t only: call window.render(t) for any moment. All content comes from scene.js and stats.js. -->
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1440px;overflow:hidden;background:#121214}
+body{--p:#2b2b2d;--h:#212123;--dim:#98989d;--blue:#4772b3;font:400 16px/1 "Segoe UI",system-ui,sans-serif;color:#e2e2e4}
+.mono{font-family:Consolas,ui-monospace,monospace}
+.a{position:absolute;overflow:hidden;background:var(--p)}
+.bar{position:absolute;left:0;right:0;top:0;height:32px;background:var(--h);display:flex;align-items:center;gap:14px;padding:0 10px;white-space:nowrap;z-index:2}
+.bar .r{margin-left:auto;color:var(--dim)}
+.pill{background:#3a3a3d;border-radius:4px;padding:5px 9px}
+svg{display:block;flex:none}
+#out{left:0;top:0;width:310px;height:234px}
+.search{flex:1;height:22px;border-radius:4px;background:#18181a;color:var(--dim);font-size:14px;padding:4px 9px}
+#tree{position:absolute;top:34px;left:0;right:0}
+.n{height:22px;display:flex;align-items:center;gap:6px;padding-right:8px;white-space:nowrap}.n.on{background:#335a94;color:#fff}.n .e{margin-left:auto;display:flex;gap:8px}
+#prop{left:0;top:237px;width:310px;height:811px}
+#tabs{position:absolute;left:0;top:32px;bottom:0;width:34px;background:var(--h);display:flex;flex-direction:column;align-items:center;gap:17px;padding-top:44px}
+#body{position:absolute;left:42px;right:8px;top:42px}
+#path{display:flex;align-items:center;gap:8px;height:24px;margin-bottom:8px}
+#mats{background:#1f1f21;border-radius:5px;padding:5px 0;margin-bottom:9px}
+.m{height:26px;display:flex;align-items:center;gap:11px;padding:0 12px}.m.on{background:#335a94;color:#fff}
+.ball{width:14px;height:14px;border-radius:50%;flex:none}
+#name{height:28px;background:#1f1f21;border-radius:4px;padding:6px 10px;margin-bottom:10px}
+.s{height:30px;border-radius:4px;background:#343437;display:flex;align-items:center;padding:0 10px;margin-bottom:6px}
+.v{height:29px;display:flex;align-items:center}.v span{width:98px;text-align:right;padding-right:10px}
+.v b{position:relative;flex:1;height:24px;border-radius:3px;background:#4b4b4f;font-weight:400;font-size:15px;line-height:24px;text-align:center;overflow:hidden}
+.v b i{position:absolute;left:0;top:0;bottom:0;background:var(--blue)}.v b em{position:relative;font-style:normal}
+#view{left:313px;top:0;width:767px;height:1048px;background:#111}
+#clip{position:absolute;left:0;top:32px;width:767px;height:1016px;overflow:hidden}
+#media{width:767px;height:1016px;object-fit:cover;transform-origin:0 0;display:block}
+#dash{position:absolute;inset:40px 9px 9px;border:1.5px dashed #ffffff55}
+#persp{position:absolute;left:70px;top:48px;line-height:1.5;text-shadow:0 1px 3px #000}#persp small{display:block;font-size:15px;margin-top:8px;line-height:1.5}
+#lens{position:absolute;right:20px;bottom:18px;text-align:right;font-size:15px;line-height:1.5;text-shadow:0 1px 3px #000}
+#tools,#nav{position:absolute;display:flex;flex-direction:column}
+#tools{left:18px;top:100px;background:#2b2b2ee0;border-radius:5px}#tools div{width:38px;height:40px;display:grid;place-items:center}#tools div:first-child{background:var(--blue);border-radius:5px}
+#nav{right:20px;top:152px;gap:9px}#nav div{width:32px;height:32px;border-radius:50%;background:#1b1b1ecc;display:grid;place-items:center}
+#giz{position:absolute;right:16px;top:48px}
+#cap{position:absolute;left:24px;bottom:22px;font-size:28px;font-weight:600;text-shadow:0 1px 7px #000d}
+#sheet{left:0;top:1051px;width:645px;height:176px}#sheet canvas{position:absolute;left:0;top:32px}
+#con{left:0;top:1230px;width:645px;height:172px;background:#1c1c1f}
+#lines{position:absolute;left:12px;top:40px;font-size:15.5px;line-height:21px;white-space:pre}#lines b{color:#e8629a;font-weight:400}#lines i{color:var(--dim);font-style:normal}#lines u{color:#8fd08a;text-decoration:none}
+.ref img{position:absolute;left:0;top:32px;width:100%;height:calc(100% - 32px);object-fit:cover}.ref .bar{font-size:15px;gap:8px}
+#foot{left:0;top:1405px;width:1080px;height:35px;background:var(--h);display:flex;align-items:center;padding:0 12px;font-size:15px;color:var(--dim)}
+#handle{position:absolute;left:0;right:0;text-align:center;color:#fff;font-weight:600;font-size:18px}
+#prog{margin-left:auto;display:flex;align-items:center;gap:9px}#prog div{width:130px;height:9px;border-radius:5px;background:#48484c;overflow:hidden}#prog i{display:block;height:100%;background:#ef5f94}#prog span{width:42px}
+</style>
+<div id="out" class="a"><div class="bar"><svg data-i="list"></svg><div class="search">Search</div><svg data-i="filter"></svg></div><div id="tree"></div></div>
+<div id="prop" class="a"><div class="bar"><div class="search">Search</div></div><div id="tabs"></div><div id="body"><div id="path"></div><div id="mats"></div><div id="name"></div><div class="s">▾ Surface</div><div id="surf"></div><div class="s" style="margin-top:8px">▾ Emission</div><div id="emit"></div><div id="rest" style="margin-top:8px"></div></div></div>
+<div id="view" class="a"><div id="clip"><img id="media"></div><div id="dash"></div>
+ <div class="bar"><span class="pill" id="app"></span><span>View</span><span>Select</span><span>Add</span><span>Object</span><span class="r" id="label"></span></div>
+ <div id="persp"></div><div id="tools"></div><div id="nav"></div>
+ <svg id="giz" width="92" height="92" viewBox="0 0 92 92" font-family="Segoe UI" font-weight="700" font-size="13" text-anchor="middle"><circle cx="46" cy="46" r="45" fill="#ffffff14"/><g stroke-width="3"><path d="M46 50V15" stroke="#4a8df0"/><path d="M46 50L80 58" stroke="#e8505b"/><path d="M46 50L74 34" stroke="#7fc241"/></g><circle cx="46" cy="14" r="10" fill="#4a8df0"/><circle cx="80" cy="58" r="10" fill="#e8505b"/><circle cx="75" cy="33" r="10" fill="#7fc241"/><g fill="#111"><text x="46" y="19">Z</text><text x="80" y="63">X</text><text x="75" y="38">Y</text></g></svg>
+ <div id="lens"></div><div id="cap"></div></div>
+<div id="sheet" class="a"><div class="bar"><span class="pill">Motion Sheet ▾</span><span>View</span><span>Select</span><span>Marker</span><span>Key</span><span class="r" id="action" style="color:#e2e2e4"></span></div><canvas id="tl" width="645" height="144"></canvas></div>
+<div id="con" class="a"><div class="bar"><span class="pill">›_ Python Console ▾</span><span>View</span><span class="r" id="agent"></span></div><div id="lines" class="mono"></div></div>
+<div class="a ref" style="left:648px;top:1051px;width:250px;height:351px"><div class="bar"><svg data-i="img"></svg><span></span></div><img></div>
+<div class="a ref" style="left:901px;top:1051px;width:179px;height:174px"><div class="bar"><svg data-i="img"></svg><span></span></div><img></div>
+<div class="a ref" style="left:901px;top:1228px;width:179px;height:174px"><div class="bar"><svg data-i="img"></svg><span></span></div><img></div>
+<div id="foot" class="a"><span id="fl"></span><span id="handle"></span><div id="prog">Video<div><i></i></div><span></span></div></div>
+<script src="stats.js"></script>
+<script src="scene.js"></script>
+<script>
+const EXT = SCENE.ext || '.png', S = { ...SCENE, ...SCENE.materials }, ST = window.STATS, $ = id => document.getElementById(id), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = x => (x = clamp(x), x < .5 ? 4*x**3 : 1 - (2 - 2*x)**3/2), esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const I = { list:'M2 3h12M5 8h9M5 13h9', filter:'M2 3h12L9 9v5L7 12V9z', img:'M2 3h12v10H2zM2 11l4-4 3 3 2-2 3 3', cursor:'M4 2l9 6-4 1-2 4z', target:'M8 1v14M1 8h14M12 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0', move:'M8 1v14M1 8h14M6 3l2-2 2 2M6 13l2 2 2-2M3 6L1 8l2 2M13 6l2 2-2 2', rot:'M13 8a5 5 0 1 1-2-4M11 1v3H8', scale:'M3 13L13 3M8 3h5v5M3 9v4h4', pen:'M3 13L13 3', plus:'M8 3v10M3 8h10', zoom:'M7 2a5 5 0 1 0 .1 0M11 11l4 4', bone:'M8 1l3 5-3 9-3-9z', mesh:'M8 2l6 11H2z', cam:'M2 5h8v7H2zM10 8l4-3v7l-4-3z', col:'M2 4h12v9H2z', cube:'M3 5l5-3 5 3v6l-5 3-5-3zM3 5l5 3 5-3M8 8v6', light:'M8 5a3 3 0 1 0 .1 0M8 1v2M8 13v2M1 8h2M13 8h2', eye:'M1 8q7-8 14 0q-7 8-14 0M8 6a2 2 0 1 0 .1 0', full:'M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z' };
+const svg = (n, c = '#c8c8cc', s = 17) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="${c}" stroke-width="1.5" stroke-linejoin="round"><path d="${I[n]}"/></svg>`;
+document.querySelectorAll('svg[data-i]').forEach(e => e.outerHTML = svg(e.dataset.i, '#c8c8cc', 15));
+const add = (host, cls, html) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; $(host).appendChild(e); return e; };
+const K = { group:['bone','#7ec8f2'], mesh:['cube','#e9a04e'], light:['light','#e8dc7a'], cam:['cam','#b9b9bf'], col:['col','#d8d8dc'] };
+const rows = S.tree.map(([d, k, name]) => ({ name, e: add('tree', 'n', `<span style="width:${4 + d*15}px"></span>${svg(...K[k], 14)}<span>${name}</span><span class="e">${svg('eye', '#98989d', 14)}${svg('cam', '#98989d', 14)}</span>`) }));
+['#98989d','#e9a04e','#e9a04e','#a98be0','#e8505b','#e9a04e','#5aa9e6','#66c97f','#5aa9e6','#a98be0','#66c97f','#e8606a'].forEach((c, i) => add('tabs', '', svg(['cam','img','light','cube','target','cube','rot','bone','bone','target','mesh','target'][i], c, 17)));
+['cursor','target','move','rot','scale','cube','pen','plus'].forEach(n => add('tools', '', svg(n, '#fff', 18))); ['zoom','move','cam','full'].forEach(n => add('nav', '', svg(n, '#ddd', 16)));
+// Materials in the order given by scene.js; values are what Blender reported.
+const mats = S.materialOrder.map(([n, obj]) => ({ ...ST.materials.find(m => m.name === n), obj }));
+const ball = c => `<span class="ball" style="background:radial-gradient(circle at 35% 30%,#fff9,${c} 45%,#0009 130%),${c}"></span>`;
+const mrow = mats.map(m => add('mats', 'm', ball(m.color) + m.name));
+const field = (h, n) => add(h, 'v', `<span>${n}</span><b><i></i><em></em></b>`).children[1], set = (b, v, fill) => { b.children[0].style.width = clamp(fill)*100 + '%'; b.children[1].textContent = v; };
+const F = {}; ['Surface','Base Color','Metallic','Roughness','IOR','Alpha'].forEach(n => F[n] = field('surf', n)); ['Color','Strength'].forEach(n => F[n] = field('emit', n));
+['Subsurface','Coat','Transmission'].forEach(n => add('rest', 's', '▸ ' + n));
+$('app').textContent = S.app + ' ▾'; $('label').textContent = S.label; $('agent').innerHTML = '<span style="color:#ef5f94">●</span> ' + S.agent; $('handle').textContent = S.handle; $('fl').textContent = 'Blender ' + ST.blender;
+document.querySelectorAll('.ref').forEach((e, i) => { e.querySelector('span').textContent = S.refs[i].name; e.querySelector('img').src = S.refs[i].src || S.refs[i].dir + '/0000' + EXT; });
+function cam(t) { const C = S.camera; let a = C[0], b = C[0]; C.forEach((k, i) => { if (k[0] <= t) { a = k; b = C[i+1] || k; } }); const k = a === b ? 0 : ease((t - a[0]) / (b[0] - a[0])); return a.map((v, i) => v + (b[i] - v) * k); }
+function sheet(f, N, tracks) {
+  const g = $('tl').getContext('2d'), X = v => 128 + 495 * v / N; g.clearRect(0, 0, 645, 144); g.fillStyle = '#212123'; g.fillRect(0, 0, 645, 22); g.font = '15px "Segoe UI"'; g.textBaseline = 'middle';
+  for (let v = 0; v <= N; v += N > 120 ? 20 : 10) { g.fillStyle = '#98989d'; g.textAlign = 'center'; g.fillText(v, X(v), 11); g.fillStyle = '#ffffff10'; g.fillRect(X(v), 22, 1, 122); }
+  [{ name: 'Summary', y: 1, keys: [...new Set(tracks.flatMap(t => t.keys))] }, ...tracks].forEach((t, i) => {
+    const y = 32 + i * 17; g.fillStyle = i % 2 ? '#ffffff08' : '#00000018'; g.fillRect(0, y - 8, 645, 17); g.textAlign = 'left'; g.fillStyle = '#e2e2e4'; g.fillText((t.y ? '' : '   ') + t.name, 10, y);
+    t.keys.forEach(k => { g.save(); g.translate(X(k), y); g.rotate(Math.PI/4); g.fillStyle = t.y ? '#ffc44d' : '#ececee'; g.fillRect(-4.2, -4.2, 8.4, 8.4); g.restore(); });
+  });
+  g.fillStyle = '#5b8fdb'; g.fillRect(X(f) - 1, 20, 2.5, 124); g.beginPath(); g.roundRect(X(f) - 18, 1, 36, 20, 4); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(f, X(f), 11);
+}
+window.render = async function (t) {
+  let c = S.clips[0]; S.clips.forEach(q => { if (t + 1e-6 >= q.at) c = q; });
+  const f = Math.floor((t - c.at) * S.fps + 1e-6) % c.count, // from = first frame of this clip inside a longer render
+  png = (d, n) => d + '/' + String(n).padStart(4, '0') + EXT;
+  // lf = frame of the loop in the small window and on the motion sheet; phase lines it up with the main action
+  const own = !!c.tracks, F0 = c.from || 0, lf = own ? f : (Math.round(t * S.fps) + (S.phase || 0)) % 90;
+  // hold = the main view stays on this frame; refs with a dir play the loop in their own window
+  const h = c.hold ?? S.hold, mf = h == null ? F0 + f : h, jobs = [[$('media'), png(c.dir, mf)]];
+  document.querySelectorAll('.ref img').forEach((e, i) => { if (S.refs[i].dir) jobs.push([e, png(S.refs[i].dir, own ? F0 + f : lf)]); });
+  await Promise.all(jobs.map(([e, src]) => { e.src = src; return e.decode(); }));
+  const [, z, x, y] = cam(t), W = 767, H = 1016, lim = (v, s) => clamp(v, s - s*z, 0); $('media').style.transform = `translate(${lim(W/2 - W*z*x/100, W)}px,${lim(H/2 - H*z*y/100, H)}px) scale(${z})`;
+  // a third value in materialOrder is the second when that material is highlighted
+  const mi = S.materialOrder[0][2] != null ? S.materialOrder.filter(q => t + 1e-6 >= q[2]).length - 1 : Math.min(mats.length - 1, Math.floor(t / S.duration * mats.length)), m = mats[mi]; mrow.forEach((e, i) => e.classList.toggle('on', i === mi));
+  const ri = rows.findIndex(r => r.name === m.obj), off = clamp(ri - 6, 0, Math.max(0, rows.length - 9)); rows.forEach((r, i) => { r.e.classList.toggle('on', i === ri); r.e.style.display = i < off ? 'none' : ''; });
+  $('path').innerHTML = ball(m.color) + `${m.obj}  ›  ${m.name}`; $('name').textContent = m.name;
+  set(F.Surface, 'Principled BSDF', 0); set(F['Base Color'], '', 0); F['Base Color'].style.background = m.color; set(F.Metallic, m.metallic.toFixed(3), m.metallic); set(F.Roughness, m.roughness.toFixed(3), m.roughness); set(F.IOR, m.ior.toFixed(3), 0); set(F.Alpha, m.alpha.toFixed(3), m.alpha);
+  set(F.Color, '', 0); F.Color.style.background = m.glow ? m.color : '#000'; set(F.Strength, m.glow.toFixed(1), m.glow / 5);
+  $('persp').innerHTML = `Camera Perspective<br>(${mf}) ${S.name} | ${m.obj}<small>Objects  ${ST.objects}<br>Vertices  ${ST.vertices}<br>Triangles  ${ST.triangles}<br>Effects  ${ST.effects}</small>`;
+  $('lens').innerHTML = `Lens  ${ST.lens} mm<br>Samples  ${ST.samples}<br>${S.fps} fps`; $('action').textContent = c.name.replace(/ /g, '_');
+  const cap = [...S.captions].reverse().find(q => t >= q[0]); $('cap').textContent = cap ? cap[1] : '';
+  const L = S.code.filter((l, i) => !i || t >= l[0]).slice(-5);
+  $('lines').innerHTML = `<i># ${S.codeFile}</i>\n` + L.map(l => { const n = l[0] ? Math.ceil((t - l[0])*60 + .01) : 99; return '<b>&gt;&gt;&gt;</b> ' + esc(l[1].slice(0, n)).replace(/('[^']*'?)/g, '<u>$1</u>'); }).join('\n');
+  sheet(lf, own ? c.count : 90, c.tracks || S.tracks); const p = t / (S.duration - 1/S.fps); document.querySelector('#prog i').style.width = p*100 + '%'; document.querySelector('#prog span').textContent = Math.round(p*100) + '%';
+};
+Promise.all([...document.querySelectorAll('.ref img')].map(i => i.decode())).then(() => document.fonts.ready).then(() => render(0)).then(() => {
+  window.READY = true;
+  if (location.hash === '#play') (function loop(ms) { render((ms/1000) % S.duration).then(() => requestAnimationFrame(loop)); })(0);
+});
+</script>
